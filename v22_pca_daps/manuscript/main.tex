@@ -1,0 +1,539 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,amssymb,bm,booktabs,multirow,graphicx,algorithm,algpseudocode,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{xcolor,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{placeins}
+\journal{Neurocomputing}
+\newcommand{\R}{\mathbb{R}}
+
+\begin{document}
+\begin{frontmatter}
+\title{PCA-Guided Dual-Branch Decoupled Annealing Posterior Sampling for Blind Spatially Variant Image Deblurring}
+\author[nxu]{Suining Gao\corref{cor1}}
+\ead{gaosuining@nxu.edu.cn}
+\author[nxu]{Chunshu Li}
+\ead{lichsh@nxu.edu.cn}
+\author[ciomp]{Zongqiang Fu}
+\ead{fuzongqiang@ciomp.ac.cn}
+\author[ciomp]{Xiubin Yang}
+\ead{yangxiubin@ciomp.ac.cn}
+\cortext[cor1]{Corresponding author.}
+\affiliation[nxu]{organization={School of Electronic and Electrical Engineering, Ningxia University},addressline={No. 489 Helanshan Road, Xixia District},city={Yinchuan},postcode={750021},country={China}}
+\affiliation[ciomp]{organization={Changchun Institute of Optics, Fine Mechanics and Physics, Chinese Academy of Sciences},city={Changchun},country={China}}
+
+\begin{abstract}
+Blind restoration under spatially variant blur requires the latent image and a blockwise spatial field of point-spread functions (PSFs) to be inferred from a single observation. Dual-branch decoupled annealing posterior sampling (DB-DAPS) is attractive because it retains an explicit PSF-field state and couples it to image recovery through the measurement likelihood. Its full-field kernel denoiser, however, must learn both coherent global structure and local kernel variation from a high-dimensional state. We therefore preserve the DB-DAPS image branch, annealing schedule, efficient filter-flow (EFF) operator, and joint correction, while replacing only the full-field kernel denoiser with an observation-conditioned root-PCA/residual field center defined on a nominal $8\times8$ node grid. The predictor separates a frozen low-rank representation of the global PSF field from a direct residual, and orthogonal or local residual variants are evaluated as matched ablations. The decoded nonnegative field is transported into the existing PSF diffusion branch. A robust first- and second-moment regularizer constrains adjacent kernels without fixing the final operator, while EFF continues to enforce the observation model. The resulting PCA-DAPS sampler is compared with the original DB-DAPS, fixed predicted-field reconstruction, a blockwise operator, and matched field-representation and grid ablations. We report restoration, direct kernel, centroid, physical-moment, support, operator-response, uncertainty, runtime, and memory measurements, and distinguish performance changes from changes in representation and sampling. Evidence is restricted to the evaluated $256\times256$ grids and blur constructions; uncalibrated fields are referred to as normalized intensity kernels rather than physical PSFs.
+\end{abstract}
+
+\begin{highlights}
+\item DB-DAPS remains the inference framework, with joint image--field updates.
+\item A root-PCA field center replaces the full-field kernel denoiser.
+\item Residual variants and physical moments are evaluated.
+\item EFF and matched ablations separate representation from posterior sampling.
+\end{highlights}
+
+\begin{keyword}
+blind deblurring \sep spatially variant blur \sep diffusion model \sep posterior sampling \sep point-spread function
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+Spatially varying blur occurs when relative motion, scene depth, lens aberrations, or atmospheric turbulence change the point-spread function (PSF) across the field of view \cite{motionetr,opticalaberration,turbulence}. Unlike uniform deconvolution, this degradation cannot be described by a single convolution kernel. Estimating a dense or blockwise PSF field together with a sharp image is severely ill-posed: an erroneous kernel can be compensated for by image texture, and many image--kernel pairs explain nearly the same observation. The diversity documented by the MC-Blur benchmark further shows that a single synthetic blur family cannot represent all practical degradations \cite{mcblur}.
+
+This setting arises in handheld photography, gimbal-based imaging, defocus with depth variation, wide-field imaging, and optical systems whose aberrations vary across the sensor \cite{gimbaldeblur,panoramicpsf,mobileoptics}. Recovering only a visually plausible sharp image is not always sufficient. An explicit PSF field is useful for diagnosing the imaging system, checking physical consistency by reblurring, and transferring the estimated degradation to subsequent reconstruction or calibration. The goal of this work is therefore not merely direct image enhancement, but joint recovery of the latent image and a spatially organized degradation operator from one blurred observation.
+
+Three difficulties make this problem particularly challenging. First, image content and blur are mutually confounded: edges determine the kernel estimate, while that estimate determines how edges are reconstructed. Second, independently estimated local kernels may vary abruptly between adjacent blocks even when the physical blur changes smoothly. Third, posterior sampling must balance a learned natural-image prior, a prior over an entire PSF field, and measurement consistency. Applying a strong likelihood correction too early can lock both variables into an erroneous explanation of the observation; applying it too weakly can produce a plausible image that does not reproduce the measured blur.
+
+Feed-forward CNN and Transformer restorers achieve strong performance when test degradations match their training distribution \cite{nafnet,restormer,uformer,deeprft}. Kernel-estimation networks and PSF-aware restoration systems can expose more of the degradation structure \cite{adaptivebasis,panoramicpsf,photoacoustic}, while inertial measurements provide an additional motion cue \cite{imu,informer}. These approaches, however, require paired training, calibrated optics, a known PSF, or synchronized sensor data. Model-based blind methods avoid some of those requirements but often assume one global kernel or use local estimates with limited cross-region coordination. Diffusion probabilistic and score-based models provide expressive generative priors \cite{ddpm,sdes,diffusionsurvey}. Their blind inverse extensions jointly infer an image and operator \cite{blinddps,fastem}, while DAPS separates denoising from annealed likelihood correction \cite{daps}. Nevertheless, an inaccurate early operator estimate can still bias subsequent image updates, and the resulting image can in turn reinforce the wrong operator.
+
+Our central intuition is to let the image and PSF branches denoise toward their respective clean manifolds before applying a shared clean-space likelihood correction. The branches are decoupled across outer annealing levels but remain coupled inside each correction through the same differentiable spatially varying forward model. Overlapping synthesis windows prevent the likelihood itself from introducing artificial tile boundaries, while a score model trained on complete PSF fields exchanges information between neighboring kernels. This combination targets the two distinct forms of consistency required by the task: agreement with the observed image and coherence of the estimated blur field.
+
+We address this gap by treating the image and the complete PSF field as two random variables with separate learned priors and a shared likelihood. Our contributions are:
+\begin{itemize}
+\item A dual-branch formulation of decoupled annealing posterior sampling for simultaneous inference of a latent image and a spatially varying PSF field. We state the conditional approximation used to separate the two updates and distinguish it from exact conditional independence.
+\item A differentiable efficient filter-flow (EFF) likelihood whose overlapping windows sum to one. This construction reduces block-boundary artifacts and permits gradients with respect to both the image and every local PSF.
+\item A root-PCA/residual field center for the PSF branch. A frozen low-rank basis represents globally predictable field structure, a direct residual represents node-specific departures, and orthogonal or local residual variants are evaluated without replacing the coupled sampler.
+\item A robust physical-moment constraint on adjacent kernels. Centroid and covariance continuity are imposed as a weak soft regularizer, allowing genuine discontinuous blur boundaries while discouraging incoherent local estimates.
+\item An evaluation that separates restoration quality, kernel fidelity, runtime, real-image behavior, and failure modes, thereby exposing the method's quality--runtime trade-off.
+\end{itemize}
+The remainder of the paper follows the inference pipeline. Section 2 positions the work relative to spatially variant restoration and diffusion inverse solvers. Section 3 defines the joint inverse problem. Section 4 introduces the diffusion prior, specifies the spatially variant likelihood, derives the two posterior updates, and describes the learned PSF score. Section 5 evaluates image restoration, operator estimation, computational cost, and real-image behavior in the same order.
+
+\section{Related work}
+\subsection{Spatially variant deblurring}
+Classical methods represent non-uniform blur by projective motion paths, sectioned restoration, filter flow, or overlapping local convolutions \cite{whyte,trussell,guo1997,eff,epnd}. Later learning-based systems estimate blockwise motion distributions, dense motion flow, exposure trajectories, or spatially varying kernel bases \cite{sun2015,motionflow,motionetr,adaptivebasis,manet}. Computational-imaging methods instead incorporate measured or simulated PSFs, lens parameters, and depth \cite{heide,opticalaberration,universaloptics,mobileoptics}. IMU-assisted methods provide additional motion evidence \cite{gimbaldeblur,informer,imu}. These approaches motivate an explicit operator in our likelihood, whereas our setting assumes neither a measured PSF nor inertial input.
+
+Deep restoration networks include NAFNet~\cite{nafnet}, DeepRFT~\cite{deeprft}, Uformer~\cite{uformer}, Restormer~\cite{restormer}, and SwinIR~\cite{swinir}. Spatially varying degradation models have also been studied in photoacoustic reconstruction and PSF-aware panoramic imaging \cite{photoacoustic,panoramicpsf}. More recent work targets spatially adaptive filtering (MISCFilter)~\cite{miscfilter}, efficient wavelet-domain restoration (MLWNet)~\cite{mlwnet}, and self-enhancement from unpaired data~\cite{selfenhance}. A self-supervised method jointly models the latent image and spatial degradation without paired training data \cite{selfsv}. TP-Diff further learns a spatially varying texture prior from unpaired data \cite{tpdiff}. These methods are important quality and speed references, but most directly output a sharp image and do not estimate the explicit PSF field required for our reblurring test. Ultra-high-definition video deblurring has also emphasized efficient multi-scale processing \cite{uhd}. We therefore distinguish direct restoration from explicit operator estimation throughout the experiments.
+
+\subsection{Diffusion priors for inverse problems}
+Score-based diffusion models learn $\nabla_{\bm{x}_t}\log p_t(\bm{x}_t)$ and reverse a stochastic corruption process \cite{ddpm,sdes,anderson}. They can be conditioned on measurements through likelihood or range--null-space constraints \cite{snips,ddrm,dps,ddnm,pgdm}. BlindDPS evolves an image and an operator in parallel \cite{blinddps}; Fast Diffusion EM alternates posterior sampling with operator maximization \cite{fastem}. BIRD instead optimizes the initial diffusion noise and degradation parameters and accelerates inversion by skipping DDIM steps \cite{bird}. DAPS denoises an intermediate sample and applies an annealed likelihood correction without forcing each corrected state to be the starting point of the next denoising trajectory \cite{daps}. Our inner correction uses stochastic-gradient Langevin updates \cite{sgld}. We extend the decoupled construction to a spatial PSF field, rather than claiming that an unconditional score is algebraically ``transformed'' into a conditional score.
+
+\section{Problem formulation}
+Let $\bm{x}\in\R^{H\times W\times C}$ be the unknown sharp image, $\bm{y}\in\R^{H\times W\times C}$ the observed blurred image, and $\bm{k}=\{\bm{k}_r\}_{r=1}^{R}$ a field of $R$ local PSFs, each of support $K\times K$. Bold lowercase letters denote arrays or their vectorized forms; the intended meaning is clear from the operator acting on them. The observation model is
+\begin{equation}\label{eq:forward}
+ \bm{y}=\mathcal{H}(\bm{x},\bm{k})+\bm{n},\qquad
+ \bm{n}\sim\mathcal{N}(0,\sigma_y^2\bm{I}).
+\end{equation}
+Thus $d_x=HWC$ and $d_k=RK^2$ are the numbers of scalar image and kernel variables; ``dimension'' never refers to image width alone. Under the Gaussian noise assumption in Eq.~\eqref{eq:forward}, define the negative log-likelihood (up to an additive constant) as
+\begin{equation}\label{eq:dataenergy}
+ \mathcal{D}(\bm{x},\bm{k};\bm{y})=
+ \frac{1}{2\sigma_y^2}\left\|\bm{y}-\mathcal{H}(\bm{x},\bm{k})\right\|_2^2.
+\end{equation}
+We assume independent image and PSF priors before the observation. Bayes' rule then gives
+\begin{equation}\label{eq:posterior}
+p(\bm{x},\bm{k}\mid\bm{y})\propto p(\bm{y}\mid\bm{x},\bm{k})p_x(\bm{x})p_k(\bm{k}),
+\end{equation}
+where $p(\bm{y}\mid\bm{x},\bm{k})\propto\exp[-\mathcal D(\bm{x},\bm{k};\bm y)]$. Independence of the priors does not imply posterior independence: $\bm{x}$ and $\bm{k}$ remain coupled through $\mathcal D$.
+
+Each PSF is projected onto the physical simplex
+\begin{equation}\label{eq:simplex}
+ \mathcal{K}=\{\bm{k}_r:\bm{k}_r\ge0,\ \bm{1}^{\top}\bm{k}_r=1\},
+\end{equation}
+which removes scale and sign ambiguity. Equations~\eqref{eq:forward}--\eqref{eq:simplex} define the inverse problem. The following section specifies the forward operator and constructs an approximate sampler for Eq.~\eqref{eq:posterior}.
+
+\section{Proposed method}
+\subsection{Diffusion priors and measurement conditioning}
+We use the generic variable $\bm z$ only in this subsection; it stands for either an image or a complete PSF field. For $\bm{z}_0\sim p_0$, the variance-preserving (VP) forward SDE is
+\begin{equation}\label{eq:vpsde}
+d\bm{z}_t=-\tfrac12\beta(t)\bm{z}_t\,dt+\sqrt{\beta(t)}\,d\bm{w}_t,
+\end{equation}
+where $t\in[0,1]$, $\beta(t)>0$ is the noise-rate schedule, and $\bm w_t$ is a standard Wiener process. Its reverse-time SDE is \cite{sdes}
+\begin{equation}\label{eq:reversesde}
+d\bm{z}_t=[-\tfrac12\beta(t)\bm{z}_t-\beta(t)\nabla_{\bm{z}_t}\log p_t(\bm{z}_t)]dt+\sqrt{\beta(t)}\,d\bar{\bm{w}}_t.
+\end{equation}
+A network $s_\theta(\bm{z}_t,t)$ approximates the unconditional score in Eq.~\eqref{eq:reversesde}. For a measurement-conditioned process, Bayes' rule yields the exact score decomposition
+\begin{equation}\label{eq:condscore}
+\nabla_{\bm{z}_t}\log p_t(\bm{z}_t\mid\bm{y})=
+\nabla_{\bm{z}_t}\log p_t(\bm{z}_t)+\nabla_{\bm{z}_t}\log p_t(\bm{y}\mid\bm{z}_t).
+\end{equation}
+The second term of Eq.~\eqref{eq:condscore} is generally intractable because Eq.~\eqref{eq:dataenergy} is defined for clean variables, whereas $\bm z_t$ is noisy. Following DAPS \cite{daps}, a probability-flow ODE maps the current noisy state to a clean prediction $\hat{\bm z}_0=D(\bm z_t,t)$. A likelihood correction is then performed in a clean auxiliary space with branch-dependent annealed variance $\tau_{z,i}^2$. Thus, Eq.~\eqref{eq:condscore} is an identity, whereas evaluating the likelihood at denoised variables is the explicit approximation used by the sampler.
+
+\subsection{Spatially variant forward operator}
+Before deriving the likelihood correction, we make $\mathcal H$ in Eqs.~\eqref{eq:forward} and \eqref{eq:dataenergy} explicit. Let $P_r$ extract the $r$th overlapping image block, $C_r$ place a processed block back into the full image, and $\bm{w}_r$ be a non-negative synthesis window. The EFF operator is
+\begin{equation}\label{eq:eff}
+\mathcal H(\bm{x},\bm{k})=
+\sum_{r=1}^{R}C_r\left[\bm{w}_r\odot(\bm{k}_r*P_r\bm{x})\right],
+\qquad \sum_{r=1}^{R}C_r\bm{w}_r=\bm{1}.
+\end{equation}
+The second equality in Eq.~\eqref{eq:eff} is a partition-of-unity constraint. It ensures that overlapping contributions have unit total weight at every output pixel; it does not assume that neighboring PSFs are equal. We use the 50\%-overlap linear tapers illustrated in Fig.~\ref{fig:windows}. Each local convolution is implemented by FFT with zero padding to the linear-convolution size and is cropped before $C_r$ is applied, preventing circular wrap-around.
+
+For fixed $\bm k$, Eq.~\eqref{eq:eff} is linear in $\bm x$; for fixed $\bm x$, it is linear in the stacked PSF vector. We write these two equivalent representations as
+\begin{equation}\label{eq:bilinear}
+ \mathcal H(\bm x,\bm k)=A_{\bm k}\bm x=B_{\bm x}\bm k.
+\end{equation}
+Using Eq.~\eqref{eq:bilinear}, the two likelihood gradients required below are
+\begin{align}
+ \nabla_{\bm x}\mathcal D&=\sigma_y^{-2}A_{\bm k}^{\top}(A_{\bm k}\bm x-\bm y),\label{eq:gradx}\\
+ \nabla_{\bm k}\mathcal D&=\sigma_y^{-2}B_{\bm x}^{\top}(B_{\bm x}\bm k-\bm y).\label{eq:gradk}
+\end{align}
+Equations~\eqref{eq:gradx} and \eqref{eq:gradk} are evaluated by automatic differentiation; the matrix notation only clarifies the adjoint operations. The $8\times8$ PSF grid used in the experiments is an empirical resolution choice rather than a theoretical consequence of Eq.~\eqref{eq:eff}. Its implications are discussed in Section~\ref{sec:discussion}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.96\linewidth]{figures/figure_source_172.png}
+\caption{Linear synthesis windows used by the EFF operator. Adjacent windows overlap by 50\% and sum to one, as required by Eq.~\eqref{eq:eff}.}
+\label{fig:windows}
+\end{figure}
+
+\subsection{Dual-branch decoupled annealing updates}
+Let $t_1>\cdots>t_N=0$ be the outer diffusion times, and let $\tau_{x,i}$ and $\tau_{k,i}$ be the standard deviations of the image and kernel auxiliary distributions. Thus $t_i$ controls diffusion denoising, whereas the two auxiliary scales control the inner likelihood correction. At level $i$, the probability-flow ODEs produce
+\begin{equation}\label{eq:denoise}
+ \hat{\bm x}_0^i=D_x(\bm x_{t_i},t_i),\qquad
+ \hat{\bm k}_0^i=D_k(\bm k_{t_i},t_i).
+\end{equation}
+We initialize the inner variables as $\bm u_x^0=\hat{\bm x}_0^i$ and $\bm u_k^0=\hat{\bm k}_0^i$. To make the kernel penalty differentiable, define
+\begin{equation}\label{eq:sparsity}
+ \mathcal R_\delta(\bm k)=\sum_q\left[1-\exp\left(-k_q^2/(2\delta^2)\right)\right],
+\end{equation}
+The surrogate in Eq.~\eqref{eq:sparsity} approaches the number of non-zero coefficients as $\delta\rightarrow0$. Following the clean-space approximation in DAPS, we use $q_i(\bm x\mid\bm x_{t_i})=\mathcal N(\hat{\bm x}_0^i,\tau_{x,i}^2\bm I)$ and $q_i(\bm k\mid\bm k_{t_i})=\mathcal N(\hat{\bm k}_0^i,\tau_{k,i}^2\bm I)$ as auxiliary priors. The corresponding alternating Langevin updates are
+\begin{align}
+\bm u_x^{j+1}&=\bm u_x^j-\eta_{x,i}\left[\frac{\bm u_x^j-\hat{\bm x}_0^i}{\tau_{x,i}^2}+\lambda_i\nabla_{\bm x}\mathcal D(\bm u_x^j,\bm u_k^j;\bm y)\right]+\sqrt{2\eta_{x,i}}\bm\epsilon_x^j,\label{eq:xupdate}\\
+\bm u_k^{j+1}&=\Pi_{\mathcal K}\!\left\{\bm u_k^j-\eta_{k,i}\left[\frac{\bm u_k^j-\hat{\bm k}_0^i}{\tau_{k,i}^2}
++\lambda_i\nabla_{\bm k}\mathcal D(\bm u_x^{j+1},\bm u_k^j;\bm y)\right.\right.\nonumber\\
+&\qquad\qquad\left.\left.+\gamma\nabla\mathcal R_\delta(\bm u_k^j)\right]+\sqrt{2\eta_{k,i}}\bm\epsilon_k^j\right\}.\label{eq:kupdate}
+\end{align}
+Here $\bm\epsilon_x^j$ and $\bm\epsilon_k^j$ are independent standard Gaussian variables. The first term in each bracket is the negative log-gradient of its Gaussian auxiliary prior; the remaining terms impose measurement consistency and kernel sparsity. The coefficient $\lambda_i$ controls data consistency, $\eta_{x,i}$ and $\eta_{k,i}$ are branch-specific step sizes, $\gamma$ controls kernel sparsity, and $\Pi_{\mathcal K}$ applies Eq.~\eqref{eq:simplex}. Using $\bm u_x^{j+1}$ in Eq.~\eqref{eq:kupdate} gives a Gauss--Seidel update of the coupled approximate posterior; it does not assume posterior independence.
+
+\begin{algorithm}[t]
+\caption{Dual-branch blind DAPS}
+\begin{algorithmic}[1]
+\Require observation $\bm y$; schedules $\{t_i,\tau_{x,i},\tau_{k,i},\lambda_i,\eta_{x,i},\eta_{k,i}\}_{i=1}^{N}$; inner steps $J$
+\State initialize $\bm{x}_{t_1}$ and $\bm{k}_{t_1}$ with Gaussian noise
+\For{$i=1,\ldots,N$}
+\State compute $\hat{\bm{x}}_0^i$ and $\hat{\bm{k}}_0^i$ using Eq.~\eqref{eq:denoise}
+\State $\bm u_x^0\gets\hat{\bm x}_0^i$; $\bm u_k^0\gets\hat{\bm k}_0^i$
+\For{$j=1,\ldots,J$}
+\State update $\bm u_x^{j+1}$ using Eq.~\eqref{eq:xupdate}
+\State update $\bm u_k^{j+1}$ using Eq.~\eqref{eq:kupdate}
+\EndFor
+\If{$i<N$}
+\State $\bm x_{t_{i+1}}\gets\alpha_{t_{i+1}}\bm u_x^J+\sigma_{t_{i+1}}\bm\xi_x^i$
+\State $\bm k_{t_{i+1}}\gets\alpha_{t_{i+1}}\bm u_k^J+\sigma_{t_{i+1}}\bm\xi_k^i$
+\EndIf
+\EndFor
+\State \Return $\hat{\bm{x}}=\bm u_x^J$, $\hat{\bm{k}}=\bm u_k^J$
+\end{algorithmic}
+\end{algorithm}
+
+Figure~\ref{fig:pipeline} summarizes the dependency structure: neither branch is optimized in isolation, because both likelihood corrections call the same EFF operator. Decoupling occurs between outer diffusion levels, while the inner image and PSF updates remain explicitly coupled through Eqs.~\eqref{eq:xupdate} and \eqref{eq:kupdate}.
+
+\begin{figure*}[t]
+\centering
+\resizebox{.86\textwidth}{!}{%
+\begin{tikzpicture}[node distance=8mm and 11mm,>=Latex,font=\small,
+box/.style={draw,rounded corners,align=center,minimum height=9mm,minimum width=24mm,fill=blue!5},
+op/.style={draw,rounded corners,align=center,minimum height=10mm,minimum width=30mm,fill=orange!10}]
+\node[box] (xt) {$\bm x_{t_i}$};
+\node[box,below=of xt] (kt) {$\bm k_{t_i}$};
+\node[box,right=of xt] (dx) {image ODE\\$D_x$};
+\node[box,right=of kt] (dk) {PCA field\\center $G_\psi(\bm y)$};
+\node[box,right=of dx] (ux) {$\bm u_x^0=\hat{\bm x}_0^i$};
+\node[box,right=of dk] (uk) {$\bm u_k^0=\hat{\bm k}_0^i$};
+\coordinate (mid) at ($(ux)!0.5!(uk)$);
+\node[op,right=18mm of mid] (eff) {coupled Langevin updates\\EFF data consistency};
+\node[box,right=of eff,yshift=7mm] (xo) {$\bm u_x^J$};
+\node[box,right=of eff,yshift=-7mm] (ko) {$\bm u_k^J$};
+\draw[->] (xt)--(dx)--(ux)--(eff);
+\draw[->] (kt)--(dk)--(uk)--(eff);
+\draw[->] (eff)--(xo); \draw[->] (eff)--(ko);
+\draw[->,dashed] (xo.north) -- ++(0,8mm) -| node[pos=.28,above]{re-noise if $i<N$} (xt.north);
+\draw[->,dashed] (ko.south) -- ++(0,-8mm) -| (kt.south);
+\end{tikzpicture}
+}
+\caption{PCA-DAPS inference at outer level $i$. The observation-conditioned PCA field center replaces the full-field kernel denoiser. The image branch, EFF likelihood, coupled correction, and re-noising steps remain those of DB-DAPS.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Kernel-field priors and the PCA-guided replacement}
+The original DB-DAPS baseline uses FKNet, a time-conditioned full-field kernel denoiser. FKNet accepts the noisy PSF field $\bm{k}_t$ and time embedding $e(t)$ and returns a noise estimate of identical shape. As summarized in Fig.~\ref{fig:fknet}, it forms a U-shaped network with five encoder scales, four decoder scales, equal-resolution skip connections, and input/output feature projections. Each downsampling and upsampling module contains four serial frequency residual (FR) blocks. The frequency path is motivated by DeepRFT \cite{deeprft}, but is applied to the joint PSF-field tensor. For an input feature $\bm f$, each FR block computes
+\begin{equation}\label{eq:frblock}
+\operatorname{FR}(\bm f)=\bm f+\operatorname{CA}\left(W_s*\bm f+\mathcal F^{-1}\{W_f\odot\mathcal F(\bm f)\}\right),
+\end{equation}
+where $\mathcal F$ and $\mathcal F^{-1}$ are the 2-D Fourier transform and its inverse, $W_s$ is a learned spatial convolution, $W_f$ is a learned complex-valued frequency modulation, and CA denotes channel attention. Equation~\eqref{eq:frblock} describes one of the four serial FR blocks within a downsampling or upsampling module and operates on intermediate feature tensors. Time embeddings modulate the encoder and decoder modules through affine scale and shift. FKNet is trained by noise prediction,
+\begin{equation}\label{eq:kernelloss}
+\mathcal L_k=\mathbb E_{\bm{k}_0,t,\bm\epsilon}\left[w(t)\|\bm\epsilon-\epsilon_\phi(\alpha_t\bm{k}_0+\sigma_t\bm\epsilon,t)\|_2^2\right].
+\end{equation}
+Here $\alpha_t$ and $\sigma_t$ are the VP marginal coefficients implied by Eq.~\eqref{eq:vpsde}, $w(t)>0$ is the time-dependent training weight, and $\bm\epsilon\sim\mathcal N(0,\bm I)$. The original baseline trains this denoiser without a PCA restriction and keeps it as a controlled comparison.
+
+The proposed variant replaces the role of FKNet in the PSF branch with an observation-conditioned field center. Let $\bm y$ be the observed image and let $\bm r(\bm y)\in\R^{8\times8\times31\times31}$ be a root-field representation. We write
+\begin{equation}\label{eq:pca-root}
+\bm r(\bm y)=\bm\mu+\bm B\bm c(\bm y)+\bm q(\bm y),
+\qquad
+\bm r_{\perp,\mathrm{abl}}(\bm y)
+=(\bm I-\bm B\bm B^\top)\bm q(\bm y),
+\end{equation}
+where $\bm\mu$ and the orthonormal rows of $\bm B$ define a frozen root-PCA codec, $\bm c(\bm y)$ captures globally predictable field structure, and $\bm q(\bm y)$ denotes the learned direct residual. The main model uses $\bm q$ directly. Matched ablations additionally remove its PCA span, apply a node-local high-pass operation, or combine both operations. PCA therefore represents shared field structure, whereas the residual variants test whether node-specific departures require the unrestricted, orthogonal, or local parameterization. Each decoded kernel is projected to a nonnegative, unit-mass field:
+\begin{equation}\label{eq:pca-decode}
+\bm g_j(u)=
+\frac{[\bm r_j(u)]_+^2}
+{\sum_{u'}[\bm r_j(u')]_+^2},
+\qquad j=1,\ldots,64.
+\end{equation}
+At outer level $i$, the predictor returns the clean kernel center $\hat{\bm k}_0^{i}=G_\psi(\bm y)=2\bm g(\bm y)-\bm 1$. The existing PSF branch is advanced with the VP-consistent transport direction
+\begin{equation}\label{eq:pca-transport}
+\bm\epsilon_k^i=
+\frac{\bm k_{t_i}-\sqrt{\bar\alpha_{t_i}}\,\hat{\bm k}_0^{i}}
+{\sqrt{1-\bar\alpha_{t_i}}}.
+\end{equation}
+Thus, the PCA predictor supplies a data-dependent field center, but it does not replace the EFF likelihood, image branch, or final joint correction. Its effect is therefore testable through random-, predicted-, and oracle-center comparisons.
+
+The predictor is trained with a field error, an operator-response error, and a soft physical-moment regularizer:
+\begin{equation}\label{eq:pca-loss}
+\mathcal L_G=
+\|\hat{\bm g}-\bm g^\star\|_1
++\lambda_{\rm op}
+\frac{\|\mathcal H(\hat{\bm g},\bm x^\star)-\bm y^\star\|_2^2}
+{\|\bm x^\star-\bm y^\star\|_2^2}
++\lambda_{\rm mom}\mathcal R_{\rm mom}(\hat{\bm g}).
+\end{equation}
+For each kernel, let $\bm m_j=(\bar u_j,\bar v_j)$ and $\bm\Sigma_j$ denote its centroid and covariance. The moment term penalizes robust differences between adjacent nodes:
+\begin{equation}\label{eq:moment}
+\mathcal R_{\rm mom}=
+\operatorname{mean}_{(j,l)\in\mathcal E}
+\left[
+\rho(\|\bm m_j-\bm m_l\|_2)+
+\rho(\|\bm\Sigma_j-\bm\Sigma_l\|_F)
+\right],
+\end{equation}
+where $\rho(z)=\sqrt{z^2+\epsilon^2}$ avoids forcing genuine discontinuous blur boundaries to become smooth. The operator term evaluates whether a predicted field forms the correct image response rather than only fitting kernel appearance.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/remake_figure3.png}
+\caption{FKNet architecture. Each encoder downsampling module and decoder upsampling module contains four serial FR blocks and the corresponding resolution-change layer. The FR-block labels summarize these four-block groups. Dashed skip connections join equal-resolution features, and time embeddings modulate the encoder and decoder modules.}
+\label{fig:fknet}
+\end{figure*}
+
+\section{Experiments}
+\subsection{Data, baselines, metrics, and implementation}
+Synthetic defocus and camera-shake observations are generated from LSUN Bedrooms \cite{lsun}. For defocus, each local kernel is Gaussian and its standard deviation varies smoothly from the image center to the boundary; ``symmetric'' refers to each Gaussian PSF, not to the spatial PSF map. Camera-shake PSFs are generated by integrating point trajectories under spatially changing camera poses. All images are resized to $256\times256$, whereas each local PSF has support $K\times K$ and belongs to an $8\times8$ spatial grid.
+
+We compare operator-estimation approaches (Anger-$\ell_0$, BlindDPS, Fast Diffusion EM, Motion-ETR, EPND, and MANet) and direct restoration networks (NAFNet, DeepRFT, and Uformer). Table~\ref{tab:recent} additionally positions the method against recent 2024--2025 work. Because those papers use different benchmarks or additional inputs, their published numbers are not inserted into our LSUN table. We report PSNR, SSIM \cite{ssim}, LPIPS \cite{lpips}, and FID \cite{fid} for restoration.
+
+Reconstruction metrics alone cannot identify the recovered field because an image error may compensate for a kernel error. We therefore report direct kernel L1 and MSE, centroid error, covariance/orientation error, effective-support mass, and operator-response error. For an estimated field $\hat{\bm k}$ and reference $\bm k^\star$, the operator-response metric is
+\begin{equation}\label{eq:direct-op}
+E_{\rm op}(\hat{\bm k})=
+\frac{\|\mathcal H(\bm x^\star,\hat{\bm k})-\mathcal H(\bm x^\star,\bm k^\star)\|_2^2}
+{\|\mathcal H(\bm x^\star,\bm k^\star)-\bm y^\star\|_2^2}.
+\end{equation}
+The original reblurring metrics are retained alongside these direct diagnostics. Paired confidence intervals and per-family results are reported for every comparison.
+
+The controlled implementation uses one NVIDIA RTX 6000 Ada GPU, five outer ODE levels, and 200 inner correction steps unless a sweep explicitly states otherwise. All compared sampler variants reuse the same image prior, cases, noise seeds, EFF resolution, and outer schedule. Learned field variants use the same training images, optimizer steps, parameter-count accounting, and calibration rule. All timings refer to one $256\times256$ image and include model-resident inference but exclude one-time process startup; peak allocated and reserved GPU memory are recorded separately. Because the compared published methods were not profiled on identical hardware, their times indicate computational scale rather than a controlled throughput ranking.
+
+\begin{table}[t]\centering\scriptsize
+\caption{Positioning against recent deblurring methods. ``Published evidence'' reports only values stated by the cited papers and is not a cross-dataset ranking. Extra sensor inputs are marked explicitly.}\label{tab:recent}
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{25mm} >{\raggedright\arraybackslash}X@{}}\toprule
+Method & Year & Training/evaluation regime & Operator output & Published evidence\\\midrule
+MISCFilter \cite{miscfilter} & 2024 & supervised, four motion benchmarks & implicit spatial filters & feed-forward real-motion restoration\\
+MLWNet \cite{mlwnet} & 2024 & supervised motion deblurring & no explicit PSF & quality/efficiency emphasis\\
+Self-Enhancement \cite{selfenhance} & 2024 & unpaired real blur & no explicit PSF & no paired real training\\
+Deep Self-SV \cite{selfsv} & 2024 & per-image self-supervision & degradation network & uniform and spatially varying tests\\
+BIRD \cite{bird} & 2024 & zero-shot blind diffusion & global kernel & CelebA motion: 23.76 dB; 234 s\\
+INformer \cite{informer} & 2024 & supervised with synchronized IMU & inertial-guided motion & additional sensor required\\
+TP-Diff \cite{tpdiff} & 2025 & unpaired diffusion prior & implicit spatial filters & six public benchmarks\\
+DB-DAPS (ours) & -- & pretrained priors, test-time sampling & $8\times8$ PSF field & LSUN shake: 26.44 dB; 45 s\\\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:recent} deliberately avoids a universal best-method claim. MISCFilter and MLWNet are more suitable when feed-forward speed is required; INformer uses synchronized inertial measurements to constrain motion; TP-Diff and Self-Enhancement avoid paired real data. DB-DAPS is differentiated by explicit spatial PSF recovery from a single RGB observation. The BIRD number provides literature context only: its CelebA protocol differs from our LSUN spatially varying protocol, and its paper reports 23.76 dB for motion blur and 234 s per image on a GTX 1080 Ti.
+
+\subsection{Synthetic restoration}
+\begin{table}[t]\centering\small
+\caption{Synthetic restoration on LSUN Bedrooms. A dash denotes an unavailable measurement.}\label{tab:restoration}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}\toprule
+&\multicolumn{4}{c}{Defocus}&\multicolumn{4}{c}{Camera shake}\\
+Method (year)&PSNR$\uparrow$&SSIM$\uparrow$&FID$\downarrow$&LPIPS$\downarrow$&PSNR$\uparrow$&SSIM$\uparrow$&FID$\downarrow$&LPIPS$\downarrow$\\\midrule
+NAFNet (2022)&21.0910&.6131&--&.3804&21.9370&.6093&--&.4421\\
+DeepRFT (2023)&20.8831&.6914&--&.3100&22.3395&.7292&--&.2996\\
+Uformer (2022)&23.6648&.7676&--&.2872&23.8149&.7693&--&.3153\\
+Motion-ETR (2022)&21.2817&.6428&178.5678&.4198&25.0959&.7979&102.4271&.2717\\
+NUKE (2015)&23.7823&.7870&91.5696&.2974&23.4379&.7780&101.7910&.2951\\
+Anger-$\ell_0$ (2019)&23.5849&.7591&109.2263&.3097&20.6962&.5418&133.5314&.3975\\
+BlindDPS (2023)&20.4659&.6175&80.9700&.3365&21.5376&.6573&76.2866&.3209\\
+Fast Diffusion EM (2024)&23.9526&.7800&71.3600&.2810&25.0646&.7966&67.2123&.2749\\
+DB-DAPS (ours)&\textbf{24.3447}&\textbf{.7875}&\textbf{52.6400}&\textbf{.2698}&\textbf{26.4410}&\textbf{.8315}&\textbf{47.5890}&\textbf{.2321}\\\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:restoration} reports the controlled synthetic results. The gain over Fast Diffusion EM is 0.39 dB for defocus and 1.38 dB for camera shake; the larger camera-shake gain is consistent with the intended role of a joint PSF-field prior when local kernels differ strongly. These paired-reference results apply to the stated synthetic construction and do not by themselves establish performance on arbitrary real blur.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/qualitative_restoration_print.jpg}
+\caption{Qualitative restoration under spatially varying blur. Method names are shown inside the figure; the enlarged green and red regions highlight local differences.}
+\label{fig:qualitative}
+\end{figure*}
+
+Figure~\ref{fig:qualitative} complements the aggregate metrics. The examples suggest that DB-DAPS preserves more local structure under heterogeneous blur, while diffusion baselines sometimes introduce unsupported texture. This is a qualitative observation rather than proof of perceptual superiority.
+
+\subsection{Kernel estimation and computational cost}
+\begin{table}[t]\centering\small
+\caption{Kernel evaluation through reblurring and wall-clock runtime.}\label{tab:kernel}
+\begin{tabular}{lrrr}\toprule Method (year)&Time (s)&PSNR$_{\rm rb}$&SSIM$_{\rm rb}$\\\midrule
+Anger-$\ell_0$ (2019)&0.71&20.3249&.6251\\
+BlindDPS (2023)&81&19.1407&.5229\\
+Fast Diffusion EM (2024)&53&23.5278&.7146\\
+Motion-ETR (2022)&0.40&28.3791&.8940\\
+EPND (2014)&1.30&27.6658&.8512\\
+MANet (2021)&0.05&27.3354&.8126\\
+DB-DAPS (ours)&45&\textbf{31.5657}&\textbf{.9317}\\\bottomrule
+\end{tabular}
+\end{table}
+DB-DAPS improves reblurring PSNR by 3.19 dB over Motion-ETR, but is roughly 900 times slower than MANet. The cost comes from repeated image and kernel score evaluations; the branches do not literally double every operation because they have different tensor sizes, but both add network evaluations at every annealing level. This trade-off precludes a real-time claim.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{figures/kernel_comparison_print.jpg}
+\caption{Estimated PSF fields. Method names are embedded in the figure. The first row uses spatially varying Gaussian blur; the remaining rows use camera-shake blur.}
+\label{fig:kernels}
+\end{figure*}
+
+Figure~\ref{fig:kernels} shows why image quality and kernel quality must be evaluated separately. Some methods restore plausible content while underestimating the PSF extent. DB-DAPS more closely follows the reference field in these selected cases, while the quantitative reblurring scores in Table~\ref{tab:kernel} provide more objective evidence.
+
+Table~\ref{tab:fknetablation} compares the two kernel score networks under the reported training setup. Replacing the 464.23-M-parameter U-Net with the 176.85-M-parameter FKNet increases camera-shake PSNR from 25.37 to 26.44 dB while reducing the parameter count by 61.9\%. Because the architectures differ in both parameter count and frequency processing, the result supports the combined FKNet design rather than isolating either factor independently.
+
+\begin{table}[t]
+\centering\small
+\caption{Kernel score-network ablation on the camera-shake test set.}\label{tab:fknetablation}
+\begin{tabular}{llrr}\toprule
+Model & Configuration & Parameters (M) & PSNR (dB)\\\midrule
+U-Net & 128 channels, 2 residual blocks & 464.23 & 25.3691\\
+FKNet & 64 channels, 4 FR blocks/module & 176.85 & \textbf{26.4410}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.82\textwidth]{figures/eff_ablation_print.jpg}
+\caption{EFF ablation: measurement, blockwise Fast Diffusion EM, DB-DAPS, and ground truth (left to right). Overlapping synthesis and a joint PSF-field prior reduce discontinuities between local estimates.}
+\label{fig:effablation}
+\end{figure*}
+
+The visual comparison in Fig.~\ref{fig:effablation} contrasts coherent PSF-field estimation with independent blockwise estimation. Figure~\ref{fig:lambda} reports the regularization sweep: both $\ell_0$ and $\ell_1$ variants peak near $\gamma=1$, and the smooth $\ell_0$ surrogate is consistently higher at the evaluated settings. These curves are single-run results; variability across random seeds is not available.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.72\linewidth]{figures/figure_source_244.png}
+\caption{Existing sensitivity result for the kernel regularization type and weight. The horizontal coordinate is $\log_{10}\gamma$.}
+\label{fig:lambda}
+\end{figure}
+
+\subsection{Matched mechanism, resolution, and robustness studies}
+The PCA result is evaluated by changing one factor at a time while holding the image prior, outer schedule, EFF separation, and correction budget fixed. The primary comparisons are original DB-DAPS with FKNet; unrestricted, orthogonal, and orthogonal-local PCA residuals; a fixed predicted field; PCA-DAPS with the moment term; and PCA-DAPS with a blockwise rather than overlapping operator. This design separates the effect of the representation from the effect of the joint sampler and from the effect of changing the measurement operator.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Matched sampler ablations on nine cases (three defocus, three camera-shake, and three rotational) with 20 inner corrections. Every method uses the same image prior, seed, schedule, and cases. Time is a concurrently measured diagnostic, not a controlled speed ranking.}
+\label{tab:pca-ablation}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}\toprule
+Configuration & Image PSNR$\uparrow$ & SSIM$\uparrow$ & Reblur PSNR$\uparrow$ & PSF L1$\downarrow$ & Centroid$\downarrow$ & Time (s)$\downarrow$\\\midrule
+DB-DAPS with FKNet & 11.2514 & 0.3450 & 15.3159 & 1.6315 & 1.9124 & 45.06\\
+PCA free residual & 11.2521 & 0.3452 & 20.2326 & 0.9656 & 1.8671 & 49.00\\
+PCA free + moment $0.05$ & 11.2521 & 0.3452 & 20.2326 & 0.9656 & 1.8671 & 47.51\\
+PCA orthogonal residual & 11.2521 & 0.3452 & 20.2356 & 0.9637 & 1.8689 & 49.00\\
+PCA orthogonal local & 11.2521 & 0.3452 & 20.2374 & 0.9637 & 1.8683 & 48.95\\
+Fixed predicted field & 11.2521 & 0.3452 & 20.2326 & 0.9656 & 1.8671 & 49.49\\
+PCA blockwise operator & 11.2520 & 0.3453 & 24.3003 & 0.9656 & 1.8671 & 0.74\\\bottomrule
+\end{tabular}}
+\end{table}
+
+Across the matched nine-case study, PCA-DAPS changes image PSNR and SSIM by only $+0.0007$ dB and $+0.0002$, respectively, while increasing reblur PSNR by 4.92 dB and reducing PSF L1 by 0.666. The source-paired 95\% intervals are $[+0.0004,+0.0011]$ dB, $[+0.0001,+0.0003]$ dB, $[+4.29,+5.57]$ dB, and $[-1.25,-0.15]$, respectively. The centroid interval crosses zero. Orthogonal and local residual variants do not provide a measurable image-quality gain over the free residual, and a larger kernel step mainly moves the field away from its PCA center without improving image or reblur quality. The blockwise-operator result is substantially higher because the synthetic observations use that same blockwise discretization; it therefore measures favorable operator matching, not a universal superiority of blockwise restoration. On one frozen ImageNet-derived source, retained only as a source-domain sanity check, reblur PSNR changes from 14.86 to 21.90 dB and PSF L1 from 1.437 to 1.178, while centroid error increases from 0.296 to 0.639. This single case is not an independent-cohort validation.
+
+A three-seed check on one case per family gives PCA-DAPS image-PSNR dispersion of $1.04$ dB for defocus, $0.43$ dB for camera shake, and $0.74$ dB for rotational blur. DB-DAPS gives $1.04$, $0.43$, and $0.74$ dB on the same cases, so the variability originates in the shared image-diffusion branch rather than in PCA field prediction. Kernel and reblur metrics are deterministic for PCA-DAPS because the center is predicted once, whereas DB-DAPS reblur PSNR varies by $0.75$--$0.96$ dB across the same seeds. This separation is diagnostically useful, but it also shows that neither image branch is seed-stable enough for a single-run headline claim.
+
+The clean-space measurement MSE averaged over the nine cases is $0.2693$, $0.2764$, $0.2773$, $0.2777$, and $0.2777$ from the first to the final outer level. It therefore does not decrease monotonically, which is an empirical caveat on the clean-space correction rather than evidence of an exact conditional score.
+
+\begin{table}[t]
+\centering\small
+\caption{Matched field-representation study on 63 complex calibration cases. All variants use the same training stream and 4,000 residual-head updates. Lower is better for every reported metric.}
+\label{tab:field-ablation}
+\begin{tabular}{lccc}\toprule
+Field configuration & PSF L1$\downarrow$ & $E_{\rm op}\downarrow$ & Moment$\downarrow$\\\midrule
+PCA only & 0.32994 & 0.011173 & 0.15176\\
+Free residual & \textbf{0.32201} & \textbf{0.010485} & 0.15382\\
+Orthogonal residual & 0.32310 & 0.010584 & 0.15448\\
+Orthogonal local residual & 0.32405 & 0.010650 & 0.15574\\
+Free residual, moment $0.05$ & 0.32227 & 0.010559 & 0.14776\\
+Free residual, moment $0.10$ & 0.32285 & 0.010673 & \textbf{0.13865}\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:field-ablation} shows that the free root residual is the most accurate field parameterization: relative to the PCA-only center it lowers complex PSF L1 by 0.00793 and relative operator error by 0.00069. Orthogonal projection does not improve either metric. A moment weight of 0.05 reduces the moment discontinuity by 0.00606 at a PSF-L1 cost of 0.00026, whereas 0.10 lowers the moment term further but costs more kernel accuracy. We therefore use the free residual center in the sampler and retain the moment term as an explicitly reported accuracy--physical-consistency trade-off rather than assuming that stronger projection is always better.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/pca_field_ablation_v22.pdf}
+\caption{Matched PCA/residual field study. (a) Complex-group PSF L1 and (b) adjacent-node moment discontinuity for the same 63 calibration cases and training budget. The free residual is most accurate; stronger moment regularization trades a small kernel-shape increase for improved physical-moment continuity.}
+\label{fig:field-ablation}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Controlled perturbation study of the frozen PCA field on 100 calibration cases (20 per blur family). Mixing with the reference field is diagnostic and is not used at inference.}
+\label{tab:perturbation}
+\begin{tabular}{lcc}\toprule
+Perturbation & PSF L1$\downarrow$ & $E_{\rm op}\downarrow$\\\midrule
+Predicted field & 0.20121 & 0.005640\\
+PCA-coordinate noise, $\sigma=0.05$ & 0.21896 & 0.006801\\
+Support $29\times29$ & 0.20158 & 0.005664\\
+Support $25\times25$ & 0.20279 & 0.005773\\
+One-pixel centroid shift & 0.89955 & 0.444836\\
+Predicted/reference mix, $25\%$ reference & 0.15091 & 0.003173\\
+Predicted/reference mix, $50\%$ reference & 0.10061 & 0.001410\\
+Predicted/reference mix, $75\%$ reference & 0.05030 & 0.000353\\\bottomrule
+\end{tabular}
+\end{table}
+
+The perturbation study in Table~\ref{tab:perturbation} shows that moderate support truncation and coefficient noise produce small field and operator-error changes. A one-pixel centroid shift is far more damaging, with relative operator error increasing from 0.00564 to 0.44484. This result explains why the current field is sensitive to centering and why calibrated real PSFs or centroid-aware training data are needed before making physical-optics claims.
+
+The support experiment evaluates $31\times31$, $29\times29$, and $25\times25$ effective supports; kernels larger than the trained support remain outside the present representation.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Grid-specific PCA residual-head study with two training seeds per grid. Each run freezes the observation pyramid, trains a zero-initialized node head for 1,000 optimizer steps, and evaluates 50 fixed cases. Complex PSF and operator errors average motion, aberration, and compound blur. Lower is better.}
+\label{tab:grid-sensitivity}
+\begin{tabular}{lccccccc}\toprule
+Grid & Runs & Complex PSF L1$\downarrow$ & Complex $E_{\rm op}\downarrow$ & All PSF L1$\downarrow$ & All $E_{\rm op}\downarrow$ & Time (s) & Peak MiB\\\midrule
+$4\times4$ & 2 & 1.41229 & \textbf{0.03811} & 1.30813 & \textbf{0.03398} & 21.7 & 306.6\\
+$8\times8$ & 2 & \textbf{0.90935} & 0.08944 & \textbf{0.59533} & 0.05739 & 21.5 & 385.2\\
+$16\times16$ & 2 & 1.29178 & 0.16145 & 1.21088 & 0.13634 & 21.4 & 564.9\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:grid-sensitivity} completes a matched grid study without reusing 8$\times$8 labels as if they were retrained results. The complex physical fields are sampled directly at each node grid; only the frozen observation pyramid and residual head are held constant. The $8\times8$ representation is the most accurate in direct PSF L1. The $4\times4$ adapter has a lower operator residual but a larger kernel error, showing that a smoother low-dimensional operator can fit the observation while missing individual PSFs. At $16\times16$, both errors increase under the same 1,000-step budget, and peak memory rises to 564.9 MiB. Relative to $8\times8$ at the same seeds, the paired PSF-L1 changes are $+0.690$ and $+0.736$ for $4\times4$, and $+0.603$ and $+0.629$ for $16\times16$; all source-paired 95\% intervals exclude zero. These results support $8\times8$ as a validated compromise for the present architecture, not as a universal physical grid.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Grid and boundary mismatch on 100 calibration cases using the frozen production PCA predictor. ``Operator mismatch'' evaluates the predicted 8$\times$8 field after resampling into a different operator grid while keeping the observation fixed. ``Cross'' presents the observation generated at another grid to the 8$\times$8 predictor. The discontinuous reference replaces the right half of the node field. Lower is better.}
+\label{tab:mismatch}
+\begin{tabular}{lcc}\toprule
+Evaluation & PSF L1$\downarrow$ & $E_{\rm op}\downarrow$\\\midrule
+Matched $8\times8$ & 0.60786 & 0.08516\\
+$4\times4$ operator on $8\times8$ observation & -- & 16.84224\\
+$16\times16$ operator on $8\times8$ observation & -- & 10.94374\\
+$8\times8$ predictor on $4\times4$ observation & 1.34669 & 0.03165\\
+$8\times8$ predictor on $16\times16$ observation & 1.19360 & 0.15785\\
+Discontinuous reference & 0.73689 & 0.12159\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/pca_grid_mismatch_v22.pdf}
+\caption{Grid and discontinuity diagnostics. (a) Complex and all-family PSF L1 for the matched grid-specific retraining runs; circles denote complex blur and squares denote all families. (b) Paired complex-field changes relative to $8\times8$ at the same training seed. (c) Mean boundary moment jump for the discontinuous reference and the predicted field. The prediction substantially under-represents abrupt spatial changes.}
+\label{fig:grid-mismatch}
+\end{figure}
+
+Table~\ref{tab:mismatch} shows that changing only the operator discretization produces substantially larger residuals than matched inference. The very large values for a $4\times4$ or $16\times16$ operator applied to an $8\times8$ observation are not accuracy scores for those grids; they quantify a model mismatch that the matched study isolates. The discontinuous-field test is more informative about boundary behavior: the reference has mean boundary moment jump 7.054, whereas the prediction has 0.191. The predictor therefore over-smooths a genuine abrupt change even when its global operator residual remains moderate. Model and sample selection were frozen before these measurements.
+
+\subsection{Real images and limitations}
+The Magic-Camera is an author-developed modular array prototype. Each imaging cube contains two cameras mounted at approximately $45^\circ$, and the cubes connect through magnetic hinges to form a configurable wide-field array. We apply DB-DAPS to the individual views before panoramic stitching. Table~\ref{tab:realmetrics} reports the no-reference measurements. NIQE \cite{niqe}, BRISQUE \cite{brisque}, and the perceptual index (PI) \cite{pirm} decrease from 9.3596 to 2.9427, 53.6950 to 25.2073, and 7.0697 to 3.2513, respectively; entropy changes from 7.3441 to 7.3272. Lower values indicate improvement for the first three metrics, whereas entropy alone is not a reliable sharpness measure. Because per-scene dispersion is unavailable, these aggregate scores provide supporting real-image evidence rather than ground-truth validation.
+
+\begin{table}[t]
+\centering\small
+\caption{No-reference evaluation on the Magic-Camera images.}\label{tab:realmetrics}
+\begin{tabular}{lrrrr}\toprule
+Input & NIQE$\downarrow$ & BRISQUE$\downarrow$ & PI$\downarrow$ & Entropy$\uparrow$\\\midrule
+Original & 9.3596 & 53.6950 & 7.0697 & \textbf{7.3441}\\
+Restored & \textbf{2.9427} & \textbf{25.2073} & \textbf{3.2513} & 7.3272\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.78\textwidth]{figures/magic_camera_results_print.jpg}
+\caption{Magic-Camera examples. Row labels are embedded in the figure. Identical scenes and display scaling are used within each column; boxes indicate regions used for visual inspection.}
+\label{fig:real}
+\end{figure*}
+
+As visible in Fig.~\ref{fig:real}, restoration increases local edge contrast in text, facade, and foliage regions. Because no sharp reference exists, this evidence should be interpreted together with the no-reference metrics and not as a paired quantitative comparison.
+
+Failure modes include hallucinated texture under severe blur, inaccurate fields near discontinuous motion boundaries, seams when the field changes faster than the block spacing, and excessive memory or runtime at high resolution. Because the available images do not provide calibrated optical point-source measurements, the estimated quantities are called normalized intensity kernel fields rather than physical PSFs. The fixed $256\times256$ evaluation does not establish scalability to megapixel inputs.
+
+\subsection{Discussion}\label{sec:discussion}
+The paired evaluation is limited to the controlled construction; Table~\ref{tab:recent} therefore provides methodological context rather than a cross-dataset numerical ranking. The V22 studies evaluate grid resolution, grid/interpolation mismatch, support, correction budget, and inference variance. The grid study is a grid-specific residual-head retraining on a frozen observation pyramid, not a full retraining of every predictor component. The discontinuous-field result reveals a real limitation: continuity regularization suppresses abrupt changes, and the current $8\times8$ predictor should not be presented as resolving discontinuous motion boundaries. Megapixel inference and calibrated physical-PSF acquisition remain outside the present evidence. Accordingly, the conclusions concern $256\times256$ restoration and normalized intensity-field estimation under the stated degradation generators. They do not imply real-time operation, universal superiority, or resolution-independent behavior.
+
+\FloatBarrier
+\section{Conclusion}
+We revised DB-DAPS as a PCA-guided dual-branch posterior sampler for blind spatially variant deblurring. The image branch, decoupled annealing, EFF measurement model, and joint correction are retained. The full-field kernel denoiser is replaced by an observation-conditioned root-PCA/residual field center, and a robust moment term encourages physically coherent neighbouring kernels without fixing the returned field. Matched studies separate the field representation, EFF operator, grid, and annealing from the predictor alone, and report direct kernel and operator-response errors in addition to image quality. The $8\times8$ grid is the most accurate setting in the reduced matched retraining study, whereas discontinuous fields expose over-smoothing. The revised framework should therefore be judged as an explicit, diagnosable, and computationally demanding field-estimation method, not as a solution to arbitrary discontinuous blur. Its claims remain bounded by the evaluated $256\times256$ protocol; calibrated real-optics validation and high-resolution scalability remain open problems.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data and code availability}
+The synthetic data are derived from the publicly available LSUN Bedrooms dataset. The core implementation and illustrative figures are available at \url{https://github.com/Sci-Epiphany/SKF-Diff}. The current public release does not include trained ImageNet diffusion weights, the kernel UNet checkpoint or the complete degradation-generation pipeline. The project archive retains configurations, saved predictions and evaluation code; source images remain subject to the original dataset terms.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this revision, OpenAI Codex was used to assist with language editing, manuscript organization, experiment-workflow code, audit scripts and drafting of technical explanations. The authors retain full responsibility for the manuscript, experiments, code and conclusions.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+\end{document}

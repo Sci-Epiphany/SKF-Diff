@@ -1,0 +1,46 @@
+{
+  "PCA free": {
+    "0": {
+      "n": 9,
+      "mean_measurement_mse": 0.2693067366878192
+    },
+    "1": {
+      "n": 9,
+      "mean_measurement_mse": 0.27636370062828064
+    },
+    "2": {
+      "n": 9,
+      "mean_measurement_mse": 0.27731695274511975
+    },
+    "3": {
+      "n": 9,
+      "mean_measurement_mse": 0.277698556582133
+    },
+    "4": {
+      "n": 9,
+      "mean_measurement_mse": 0.2777162144581477
+    }
+  },
+  "PCA moment 0.05": {
+    "0": {
+      "n": 9,
+      "mean_measurement_mse": 0.2693067366878192
+    },
+    "1": {
+      "n": 9,
+      "mean_measurement_mse": 0.27636370062828064
+    },
+    "2": {
+      "n": 9,
+      "mean_measurement_mse": 0.27731695274511975
+    },
+    "3": {
+      "n": 9,
+      "mean_measurement_mse": 0.277698556582133
+    },
+    "4": {
+      "n": 9,
+      "mean_measurement_mse": 0.2777162144581477
+    }
+  }
+}

@@ -1,4 +1,27 @@
-# SKF-Diff
+# PCA-DAPS revision source
+
+This repository now contains the V22 revision source for
+**PCA-Guided Dual-Branch Decoupled Annealing Posterior Sampling for Blind
+Spatially Variant Image Deblurring**.
+
+The V22 revision restores DB-DAPS as the inference framework. The image branch,
+dual-branch decoupled annealing, EFF likelihood and coupled correction remain
+active. The full-field FKNet kernel denoiser is replaced by an
+observation-conditioned root-PCA/residual clean-field center.
+
+Start with:
+
+- `v22_pca_daps/code/`: PCA-DAPS model, sampler, grid study, mismatch study and analysis scripts.
+- `v22_pca_daps/protocol/`: frozen experiment interpretation and status.
+- `v22_pca_daps/metrics/`: matched summaries used in the manuscript.
+- `v22_pca_daps/manuscript/`: LaTeX source and compiled V22 manuscript.
+- `v22_pca_daps/supplement/`: V22 supplement source and PDF.
+- `v22_pca_daps/response/`: response-generation source and strategy.
+
+The earlier SKF-Diff fixed-operator research release remains below for
+historical traceability. It is not the method described in the V22 manuscript.
+
+## Legacy SKF-Diff release
 
 Core implementation and illustrations for **Blind Spatially Variant Image Deblurring via Structured Kernel-Field Prediction and Diffusion Reconstruction**.
 

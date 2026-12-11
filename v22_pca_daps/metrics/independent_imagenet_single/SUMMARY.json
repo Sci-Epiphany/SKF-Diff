@@ -1,0 +1,24 @@
+{
+  "scope": "single frozen ImageNet-derived case; not an independent cohort",
+  "protocol": {
+    "outer_levels": 5,
+    "inner_corrections": 20,
+    "seed": 0
+  },
+  "DB-DAPS": {
+    "image_psnr": 10.926446512834808,
+    "image_ssim": 0.30629146099090576,
+    "reblur_psnr": 14.859434037297401,
+    "reblur_ssim": 0.31196314096450806,
+    "psf_l1": 1.4369643926620483,
+    "centroid_pixels": 0.2958334982395172
+  },
+  "PCA-DAPS": {
+    "image_psnr": 10.926686038274717,
+    "image_ssim": 0.30638787150382996,
+    "reblur_psnr": 21.897389513240434,
+    "reblur_ssim": 0.431084007024765,
+    "psf_l1": 1.178041934967041,
+    "centroid_pixels": 0.6386409997940063
+  }
+}

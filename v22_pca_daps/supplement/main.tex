@@ -1,0 +1,311 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{graphicx,float,placeins}
+\usepackage{xcolor,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\newcommand{\Eop}{E_{\mathrm{op}}}
+\title{Supplementary Material for\\PCA-Guided Dual-Branch Decoupled Annealing Posterior Sampling for Blind Spatially Variant Image Deblurring}
+\author{Suining Gao, Chunshu Li, Zongqiang Fu, Xiubin Yang}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This supplement documents the V22 interpretation of DB-DAPS, matched field and
+sampler studies, grid-specific retraining, grid and boundary mismatch,
+perturbation and seed diagnostics, outer-level measurement residuals, notation,
+and reproducibility boundaries. The supplement is written for V22 only. It
+does not describe the superseded fixed-operator SKF-Diff revision.
+\end{abstract}
+
+\section{Scope and method mapping}
+
+DB-DAPS remains the inference framework. The image branch, outer decoupled
+annealing, EFF measurement model, and Gauss--Seidel image/field correction
+remain active. The FKNet full-field kernel denoiser is replaced by an
+observation-conditioned root-PCA/residual clean-field center. The final field
+is still returned by the coupled sampler unless the explicitly named
+fixed-field control is used.
+
+This distinction matters for interpreting the evidence. PCA-DAPS is not a
+replacement feed-forward deblurring network, and the PCA output is not treated
+as a conditional score. The predictor supplies a field center; EFF and the
+coupled correction determine the final field. At the inherited kernel learning
+rate of \(4\times10^{-9}\), however, the final correction changes the field very
+little. PCA-DAPS therefore behaves close to fixed-field reconstruction in the
+sampler study. This unfavorable fact is retained rather than used to claim a
+large benefit from final field refinement.
+
+\section{Sampler protocol and residuals}
+
+The matched sampler matrix contains three defocus, three camera-shake, and
+three rotational cases. Every variant uses the same observation, pretrained
+image prior, seed, five outer levels, 20 inner corrections, and EFF setting.
+The full-resolution configuration uses 200 inner corrections. Times are
+diagnostic because some jobs were executed concurrently.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Matched nine-case sampler results. Lower is better for PSF L1,
+centroid, and time.}
+\label{tab:sampler}
+\begin{tabular}{lcccccc}
+\toprule
+Configuration & Image PSNR & SSIM & Reblur PSNR & PSF L1 & Centroid & Time (s)\\
+\midrule
+DB-DAPS with FKNet & 11.2514 & 0.3450 & 15.3159 & 1.6315 & 1.9124 & 45.06\\
+PCA free residual & 11.2521 & 0.3452 & 20.2326 & 0.9656 & 1.8671 & 49.00\\
+PCA free + moment 0.05 & 11.2521 & 0.3452 & 20.2326 & 0.9656 & 1.8671 & 47.51\\
+PCA orthogonal & 11.2521 & 0.3452 & 20.2356 & 0.9637 & 1.8689 & 49.00\\
+PCA orthogonal local & 11.2521 & 0.3452 & 20.2374 & 0.9637 & 1.8683 & 48.95\\
+Fixed predicted field & 11.2521 & 0.3452 & 20.2326 & 0.9656 & 1.8671 & 49.49\\
+Blockwise operator & 11.2520 & 0.3453 & 24.3003 & 0.9656 & 1.8671 & 0.74\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Relative to DB-DAPS, PCA-DAPS has a paired image-PSNR change of only
+\(+0.000714\) dB with 95\% interval \([+0.000384,+0.001128]\). The reblur
+change is \(+4.9167\) dB \([+4.2910,+5.5738]\), PSF L1 changes by
+\(-0.6659\) \([-1.2530,-0.1491]\), and the centroid interval
+\([-0.3144,+0.2030]\) crosses zero. The blockwise result is favorable
+discretization matching, not a general restoration claim.
+
+\subsection{Clean-space measurement residuals}
+
+The sampler records the measurement MSE after the coupled correction at each
+outer level. Averaged over the same nine cases, PCA-DAPS gives
+\(0.2693,0.2764,0.2773,0.2777,0.2777\) from the first to the final level. The
+residual increases slightly rather than converging to zero. This is a
+diagnostic of the clean-space approximation, not a posterior error bound.
+
+\section{Field representation and moments}
+
+The frozen root-PCA codec maps an observation-dependent coordinate vector to a
+low-rank root field. A learned residual is added before nonnegative projection
+and unit-mass normalization. We compare PCA-only, free residual, residual
+orthogonal to the PCA span, and a local high-pass residual. All variants use
+the same observations, optimizer steps, and calibration cases.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Matched field representation on 63 complex calibration cases after
+4,000 residual-head steps. Lower is better.}
+\label{tab:field}
+\begin{tabular}{lccc}
+\toprule
+Field configuration & PSF L1 & \(\Eop\) & Moment discontinuity\\
+\midrule
+PCA only & 0.32994 & 0.011173 & 0.15176\\
+Free residual & \textbf{0.32201} & \textbf{0.010485} & 0.15382\\
+Orthogonal residual & 0.32310 & 0.010584 & 0.15448\\
+Orthogonal local residual & 0.32405 & 0.010650 & 0.15574\\
+Free residual, moment 0.05 & 0.32227 & 0.010559 & 0.14776\\
+Free residual, moment 0.10 & 0.32285 & 0.010673 & \textbf{0.13865}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The free residual is the most accurate field parameterization. Orthogonal
+projection does not improve accuracy. A moment weight of 0.05 lowers the moment
+term by 0.00606 at a PSF-L1 cost of 0.00026; a weight of 0.10 increases the
+accuracy cost. The moment term is therefore a trade-off, not an unconditional
+improvement.
+
+For kernels \(k_{r}(u)\), where \(r=(i,j)\) denotes a spatial node and
+\(u=(u_1,u_2)\) is support coordinate, the centroid and second moments are
+\[
+m_r=\sum_u k_r(u),\quad
+\mu_r=\frac{1}{m_r}\sum_u u\,k_r(u),\quad
+C_r=\frac{1}{m_r}\sum_u (u-\mu_r)(u-\mu_r)^\top k_r(u).
+\]
+The weak regularizer penalizes adjacent-node changes in \(\mu_r\) and the
+three independent second-moment entries. It does not force all nodes to share a
+single kernel.
+
+\section{Grid-specific retraining}
+
+Changing the grid changes both the operator and the prediction problem.
+Resampling an existing prediction into another grid is therefore not a
+retraining ablation. We built a reduced grid-specific model from the same
+frozen observation pyramid and trained a zero-initialized residual node head
+for 1,000 optimizer steps at 1 node field per image. We used two seeds and 50
+fixed calibration cases per run. Complex physical blur families are sampled
+directly at the evaluated 4x4, 8x8, or 16x16 grid. This is not a full
+retraining of every predictor component.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Grid-specific residual-head retraining with two seeds per grid.}
+\label{tab:grid}
+\begin{tabular}{lcccccc}
+\toprule
+Grid & Runs & Complex PSF L1 & Complex \(\Eop\) & All PSF L1 & Time (s) & Peak MiB\\
+\midrule
+4x4 & 2 & 1.41229 & \textbf{0.03811} & 1.30813 & 21.7 & 306.6\\
+8x8 & 2 & \textbf{0.90935} & 0.08944 & \textbf{0.59533} & 21.5 & 385.2\\
+16x16 & 2 & 1.29178 & 0.16145 & 1.21088 & 21.4 & 564.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the same seed, the complex PSF-L1 change is \(+0.690\) and \(+0.736\) for
+4x4 minus 8x8, and \(+0.603\) and \(+0.629\) for 16x16 minus 8x8. All paired
+95\% intervals exclude zero. The 4x4 operator residual can be lower because a
+coarser field has fewer degrees of freedom and can fit the image response while
+missing individual kernels. The 16x16 field degrades under the same training
+budget and has higher memory. We therefore use 8x8 as the validated compromise
+for this architecture, not as a universal grid.
+
+\section{Grid, interpolation, and boundary mismatch}
+
+The production 8x8 predictor was frozen and evaluated on 100 calibration
+cases. Observations were generated at 8x8, 4x4, and 16x16 with the same image
+and family seeds. The mismatch table separates three questions: matched field
+and operator, a field inserted into another operator grid, and an observation
+generated at another grid and presented to the 8x8 predictor.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Grid and boundary mismatch on 100 calibration cases.}
+\label{tab:mismatch}
+\begin{tabular}{lcc}
+\toprule
+Evaluation & PSF L1 & \(\Eop\)\\
+\midrule
+Matched 8x8 & 0.60786 & 0.08516\\
+4x4 operator on 8x8 observation & -- & 16.84224\\
+16x16 operator on 8x8 observation & -- & 10.94374\\
+8x8 predictor on 4x4 observation & 1.34669 & 0.03165\\
+8x8 predictor on 16x16 observation & 1.19360 & 0.15785\\
+Discontinuous reference & 0.73689 & 0.12159\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For a discontinuous reference, the truth replaces the right half of the 8x8
+node field with a second independently rendered field. The mean boundary
+moment jump is 7.054 in the reference and 0.191 in the prediction. The global
+operator residual remains moderate, but the predicted field suppresses the
+boundary. This is the clearest failure case in V22 and is not presented as a
+solved problem.
+
+The general bilinear lattice operator for \(g\times g\) nodes uses a stride
+\(s=256/g\), a local support window of size \(2s-2\), and four neighboring
+kernel corners. At \(g=8\), its output agrees with the inherited EFF
+implementation to a maximum absolute difference of approximately
+\(2.1\times10^{-7}\) on a random finite-precision check.
+
+\section{Support and centroid perturbations}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Frozen-field perturbations on 100 calibration cases.}
+\label{tab:perturbation}
+\begin{tabular}{lcc}
+\toprule
+Perturbation & PSF L1 & \(\Eop\)\\
+\midrule
+Predicted field & 0.20121 & 0.005640\\
+PCA-coordinate noise 0.05 & 0.21896 & 0.006801\\
+Support 29x29 & 0.20158 & 0.005664\\
+Support 25x25 & 0.20279 & 0.005773\\
+One-pixel centroid shift & 0.89955 & 0.444836\\
+25\% reference mix & 0.15091 & 0.003173\\
+50\% reference mix & 0.10061 & 0.001410\\
+75\% reference mix & 0.05030 & 0.000353\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Moderate coefficient noise and support truncation produce small changes.
+Centroid shift is far more damaging. The field is therefore sensitive to
+registration and centering calibration, and normalized intensity kernels are
+not claims of calibrated physical-optics PSFs.
+
+\section{Inference seeds}
+
+For one representative case in each family, three image seeds give PSNR
+standard deviations of 1.04 dB for defocus, 0.43 dB for camera shake, and
+0.74 dB for rotation. DB-DAPS and PCA-DAPS have the same image dispersion,
+confirming that the shared image branch is the source. PCA field and reblur
+outputs are deterministic across seeds because the field center is predicted
+once. DB-DAPS reblur PSNR varies by 0.75--0.96 dB. The study is a diagnostic;
+it is not a five-seed uncertainty map for every baseline.
+
+\section{Independent-source diagnostic}
+
+One frozen ImageNet-derived case was evaluated as a software and source-domain
+check. Reblur PSNR changes from 14.86 dB for DB-DAPS to 21.90 dB for PCA-DAPS;
+PSF L1 changes from 1.437 to 1.178. Centroid error worsens from 0.296 to
+0.639. This is one case and is not an independent cohort.
+
+\section{Reproducibility and computational cost}
+
+The local field source split contains 12,000 training images and 500
+calibration images. The main synthetic restoration benchmark remains the
+LSUN-derived frozen construction. The cached local sampler data contain 32
+defocus, 32 camera-shake, and 52 rotation pickles. The sampler uses one
+256x256 RGB image, five outer levels, and 20 or 200 inner corrections as
+stated. PCA-DAPS takes approximately 49 s and about 12.25 GB peak GPU memory in
+the corrected sampler configuration. It is not faster than DB-DAPS. No
+512x512 or megapixel claim is made.
+
+The source archive records commands, source hashes, seeds, case paths,
+metrics, summaries, and completed/partial status. Third-party pretrained
+weights and source images are not redistributed when their licenses prevent
+it.
+
+\section{Remaining evidence boundaries}
+
+The supplement does not include a full factorial comparison of synchronous,
+Jacobi, shared-schedule, and Gauss--Seidel updates; the complete
+overlap/window matrix; five-seed posterior uncertainty for every baseline;
+multiple independent image sources; paired real acquisitions with calibrated
+PSFs; or 512x512 and megapixel scalability. These are stated as limitations
+rather than inferred from unrelated results.
+
+\section{Notation}
+
+\begin{longtable}{p{0.22\linewidth}p{0.67\linewidth}}
+\caption{Notation used in the main manuscript and supplement.}\\
+\toprule
+Symbol & Meaning\\
+\midrule
+\endfirsthead
+\toprule
+Symbol & Meaning\\
+\midrule
+\endhead
+\(\bm y\) & Observed image or normalized intensity observation.\\
+\(\bm x\) & Latent sharp image.\\
+\(\bm k\) & Concatenated blockwise kernel field.\\
+\(k_r\) & Nonnegative unit-mass kernel at spatial node \(r=(i,j)\).\\
+\(g\) & Number of nodes along one spatial field dimension; 8 in the main model.\\
+\(K\) & Kernel support size; 31 in the main experiments.\\
+\(\mathcal A(\bm x,\bm k)\) & EFF spatially varying forward operator.\\
+\(\mathcal D\) & Measurement discrepancy.\\
+\(t\) & Diffusion time.\\
+\(\tau_x,\tau_k\) & Image and kernel branch temperatures.\\
+\(\alpha_t,\sigma_t\) & VP marginal signal and noise coefficients.\\
+\(\lambda_i\) & Measurement weight at outer level \(i\).\\
+\(\eta_{x,i},\eta_{k,i}\) & Image and field correction step sizes.\\
+\(\mu_r\) & First moment or centroid of kernel \(k_r\).\\
+\(C_r\) & Second central-moment matrix of \(k_r\).\\
+\(\Eop\) & Relative operator-response error.\\
+\bottomrule
+\end{longtable}
+
+\end{document}

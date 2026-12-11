@@ -1,0 +1,778 @@
+{
+  "dbdaps": {
+    "root": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps",
+    "summary": {
+      "defocus": {
+        "n": 3,
+        "image_psnr": 12.130998804762674,
+        "image_ssim": 0.38354985415935516,
+        "reblur_psnr": 16.133625723517337,
+        "reblur_ssim": 0.28971094886461896,
+        "inference_seconds": 48.59834512295978,
+        "l1_per_kernel": 1.3839190006256104,
+        "rmse_coefficient": 0.0035116899913797774,
+        "centroid_pixels": 0.29289837678273517,
+        "negative_fraction": 0.0
+      },
+      "rotation": {
+        "n": 3,
+        "image_psnr": 11.029832796259512,
+        "image_ssim": 0.30838610231876373,
+        "reblur_psnr": 15.634807093404334,
+        "reblur_ssim": 0.4106534421443939,
+        "inference_seconds": 44.945796498679556,
+        "l1_per_kernel": 1.8848661184310913,
+        "rmse_coefficient": 0.014824626967310905,
+        "centroid_pixels": 0.5758962631225586,
+        "negative_fraction": 0.0
+      },
+      "shake": {
+        "n": 3,
+        "image_psnr": 10.593377155992384,
+        "image_ssim": 0.34307074546813965,
+        "reblur_psnr": 14.179303864454797,
+        "reblur_ssim": 0.24974708755811056,
+        "inference_seconds": 41.624359813324794,
+        "l1_per_kernel": 1.6258001327514648,
+        "rmse_coefficient": 0.003924843156710267,
+        "centroid_pixels": 4.868375778198242,
+        "negative_fraction": 0.0
+      },
+      "all": {
+        "n": 9,
+        "image_psnr": 11.251402919004857,
+        "image_ssim": 0.3450022339820862,
+        "reblur_psnr": 15.31591222712549,
+        "reblur_ssim": 0.31670382618904114,
+        "inference_seconds": 45.056167144988045,
+        "l1_per_kernel": 1.631528417269389,
+        "rmse_coefficient": 0.00742038670513365,
+        "centroid_pixels": 1.9123901393678453,
+        "negative_fraction": 0.0
+      }
+    },
+    "rows": [
+      {
+        "variant": "dbdaps",
+        "family": "defocus",
+        "case": "sub_folder_0",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/defocus/sub_folder_0",
+        "image_psnr": 15.163483112531125,
+        "image_ssim": 0.5582931637763977,
+        "reblur_psnr": 18.659893492038485,
+        "reblur_ssim": 0.3189809322357178,
+        "inference_seconds": 55.91469473100733,
+        "l1_per_kernel": 1.345369577407837,
+        "rmse_coefficient": 0.0029921673703938723,
+        "centroid_pixels": 0.29289838671684265,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "defocus",
+        "case": "sub_folder_1",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/defocus/sub_folder_1",
+        "image_psnr": 11.46089517057984,
+        "image_ssim": 0.3498328924179077,
+        "reblur_psnr": 15.872640685302793,
+        "reblur_ssim": 0.30625858902931213,
+        "inference_seconds": 53.066489010932855,
+        "l1_per_kernel": 1.3809208869934082,
+        "rmse_coefficient": 0.003261684440076351,
+        "centroid_pixels": 0.2928979992866516,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "defocus",
+        "case": "sub_folder_10",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/defocus/sub_folder_10",
+        "image_psnr": 9.768618131177059,
+        "image_ssim": 0.24252350628376007,
+        "reblur_psnr": 13.868342993210735,
+        "reblur_ssim": 0.2438933253288269,
+        "inference_seconds": 36.81385162693914,
+        "l1_per_kernel": 1.425466537475586,
+        "rmse_coefficient": 0.004281218163669109,
+        "centroid_pixels": 0.2928987443447113,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "shake",
+        "case": "sub_folder_0",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/shake/sub_folder_0",
+        "image_psnr": 11.336447944887482,
+        "image_ssim": 0.365043967962265,
+        "reblur_psnr": 15.783008617105033,
+        "reblur_ssim": 0.267469197511673,
+        "inference_seconds": 20.548411594936624,
+        "l1_per_kernel": 1.6120615005493164,
+        "rmse_coefficient": 0.0038753075059503317,
+        "centroid_pixels": 4.79502010345459,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "shake",
+        "case": "sub_folder_1",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/shake/sub_folder_1",
+        "image_psnr": 9.0530031221476,
+        "image_ssim": 0.3433530330657959,
+        "reblur_psnr": 13.231937385056039,
+        "reblur_ssim": 0.2566302418708801,
+        "inference_seconds": 49.997802772093564,
+        "l1_per_kernel": 1.6400973796844482,
+        "rmse_coefficient": 0.0039086900651454926,
+        "centroid_pixels": 5.238141059875488,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "shake",
+        "case": "sub_folder_10",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/shake/sub_folder_10",
+        "image_psnr": 11.390680400942069,
+        "image_ssim": 0.32081523537635803,
+        "reblur_psnr": 13.522965591203322,
+        "reblur_ssim": 0.22514182329177856,
+        "inference_seconds": 54.3268650729442,
+        "l1_per_kernel": 1.6252415180206299,
+        "rmse_coefficient": 0.003990531899034977,
+        "centroid_pixels": 4.571966171264648,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "rotation",
+        "case": "sub_folder_0",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/rotation/sub_folder_0",
+        "image_psnr": 11.43164493712101,
+        "image_ssim": 0.3490065038204193,
+        "reblur_psnr": 16.909312232417793,
+        "reblur_ssim": 0.4593900144100189,
+        "inference_seconds": 53.588442855048925,
+        "l1_per_kernel": 1.8848661184310913,
+        "rmse_coefficient": 0.014824626967310905,
+        "centroid_pixels": 0.5758962631225586,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "rotation",
+        "case": "sub_folder_1",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/rotation/sub_folder_1",
+        "image_psnr": 9.768323689216524,
+        "image_ssim": 0.2425055056810379,
+        "reblur_psnr": 13.514568069523772,
+        "reblur_ssim": 0.3217647969722748,
+        "inference_seconds": 50.5237491580192,
+        "l1_per_kernel": 1.8848661184310913,
+        "rmse_coefficient": 0.014824626967310905,
+        "centroid_pixels": 0.5758962631225586,
+        "negative_fraction": 0.0
+      },
+      {
+        "variant": "dbdaps",
+        "family": "rotation",
+        "case": "sub_folder_10",
+        "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_dbdaps/dbdaps/rotation/sub_folder_10",
+        "image_psnr": 11.889529762441004,
+        "image_ssim": 0.333646297454834,
+        "reblur_psnr": 16.48054097827144,
+        "reblur_ssim": 0.45080551505088806,
+        "inference_seconds": 30.725197482970543,
+        "l1_per_kernel": 1.8848661184310913,
+        "rmse_coefficient": 0.014824626967310905,
+        "centroid_pixels": 0.5758962631225586,
+        "negative_fraction": 0.0
+      }
+    ]
+  },
+  "variants": {
+    "pca_daps": {
+      "root": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free",
+      "summary": {
+        "defocus": {
+          "n": 3,
+          "image_psnr": 12.132200794445623,
+          "image_ssim": 0.3838467349608739,
+          "reblur_psnr": 22.275560749374538,
+          "reblur_ssim": 0.464860995610555,
+          "inference_seconds": 55.772218174029454,
+          "l1_per_kernel": 1.174139936765035,
+          "rmse_coefficient": 0.013347863219678402,
+          "centroid_pixels": 0.6735252936681112,
+          "negative_fraction": 0.0
+        },
+        "rotation": {
+          "n": 3,
+          "image_psnr": 11.030076168915704,
+          "image_ssim": 0.3085734695196152,
+          "reblur_psnr": 20.320150838559783,
+          "reblur_ssim": 0.6901827851931254,
+          "inference_seconds": 36.33165523700882,
+          "l1_per_kernel": 0.03745842104156812,
+          "rmse_coefficient": 0.0005581243797981491,
+          "centroid_pixels": 0.009167609425882498,
+          "negative_fraction": 0.0
+        },
+        "shake": {
+          "n": 3,
+          "image_psnr": 10.594074894400405,
+          "image_ssim": 0.34318215648333233,
+          "reblur_psnr": 18.10206293051518,
+          "reblur_ssim": 0.30184786518414813,
+          "inference_seconds": 54.893866876955144,
+          "l1_per_kernel": 1.6851954460144043,
+          "rmse_coefficient": 0.015235361022253832,
+          "centroid_pixels": 4.918581008911133,
+          "negative_fraction": 0.0
+        },
+        "all": {
+          "n": 9,
+          "image_psnr": 11.252117285920578,
+          "image_ssim": 0.3452007869879405,
+          "reblur_psnr": 20.232591506149834,
+          "reblur_ssim": 0.4856305486626095,
+          "inference_seconds": 48.99924676266447,
+          "l1_per_kernel": 0.9655979346070025,
+          "rmse_coefficient": 0.009713782873910127,
+          "centroid_pixels": 1.8670913040017088,
+          "negative_fraction": 0.0
+        }
+      },
+      "rows": [
+        {
+          "variant": "pca_daps",
+          "family": "defocus",
+          "case": "sub_folder_0",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/defocus/sub_folder_0",
+          "image_psnr": 15.165569868438826,
+          "image_ssim": 0.5587301254272461,
+          "reblur_psnr": 24.175531942099532,
+          "reblur_ssim": 0.4233572483062744,
+          "inference_seconds": 56.754783108015545,
+          "l1_per_kernel": 1.2169302701950073,
+          "rmse_coefficient": 0.01357764657586813,
+          "centroid_pixels": 0.6743525266647339,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "defocus",
+          "case": "sub_folder_1",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/defocus/sub_folder_1",
+          "image_psnr": 11.461700848693647,
+          "image_ssim": 0.3502313196659088,
+          "reblur_psnr": 22.102240604831,
+          "reblur_ssim": 0.47539862990379333,
+          "inference_seconds": 56.07748114399146,
+          "l1_per_kernel": 1.1974000930786133,
+          "rmse_coefficient": 0.013617219403386116,
+          "centroid_pixels": 0.6471223831176758,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "defocus",
+          "case": "sub_folder_10",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/defocus/sub_folder_10",
+          "image_psnr": 9.7693316662044,
+          "image_ssim": 0.24257875978946686,
+          "reblur_psnr": 20.548909701193082,
+          "reblur_ssim": 0.4958271086215973,
+          "inference_seconds": 54.48439027008135,
+          "l1_per_kernel": 1.1080894470214844,
+          "rmse_coefficient": 0.01284872367978096,
+          "centroid_pixels": 0.6991009712219238,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "shake",
+          "case": "sub_folder_0",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/shake/sub_folder_0",
+          "image_psnr": 11.337128060907977,
+          "image_ssim": 0.36513057351112366,
+          "reblur_psnr": 19.377725571115228,
+          "reblur_ssim": 0.3258701264858246,
+          "inference_seconds": 54.58153278194368,
+          "l1_per_kernel": 1.6597051620483398,
+          "rmse_coefficient": 0.014823338948190212,
+          "centroid_pixels": 4.874394416809082,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "shake",
+          "case": "sub_folder_1",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/shake/sub_folder_1",
+          "image_psnr": 9.053284547884218,
+          "image_ssim": 0.3435159921646118,
+          "reblur_psnr": 17.602197420065416,
+          "reblur_ssim": 0.3059593439102173,
+          "inference_seconds": 55.21058961993549,
+          "l1_per_kernel": 1.7169580459594727,
+          "rmse_coefficient": 0.015288706868886948,
+          "centroid_pixels": 5.255409240722656,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "shake",
+          "case": "sub_folder_10",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/shake/sub_folder_10",
+          "image_psnr": 11.391812074409023,
+          "image_ssim": 0.3208999037742615,
+          "reblur_psnr": 17.3262658003649,
+          "reblur_ssim": 0.2737141251564026,
+          "inference_seconds": 54.88947822898626,
+          "l1_per_kernel": 1.6789231300354004,
+          "rmse_coefficient": 0.015594037249684334,
+          "centroid_pixels": 4.62593936920166,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "rotation",
+          "case": "sub_folder_0",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/rotation/sub_folder_0",
+          "image_psnr": 11.432036743932061,
+          "image_ssim": 0.3493579924106598,
+          "reblur_psnr": 21.3887111572553,
+          "reblur_ssim": 0.7097226977348328,
+          "inference_seconds": 53.86648705601692,
+          "l1_per_kernel": 0.03007078915834427,
+          "rmse_coefficient": 0.00045059368130750954,
+          "centroid_pixels": 0.007860543206334114,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "rotation",
+          "case": "sub_folder_1",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/rotation/sub_folder_1",
+          "image_psnr": 9.768490557408313,
+          "image_ssim": 0.2425636500120163,
+          "reblur_psnr": 18.472691440269337,
+          "reblur_ssim": 0.641961395740509,
+          "inference_seconds": 47.742437461041845,
+          "l1_per_kernel": 0.055749520659446716,
+          "rmse_coefficient": 0.0008190966909751296,
+          "centroid_pixels": 0.01113834511488676,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps",
+          "family": "rotation",
+          "case": "sub_folder_10",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_free/pca_daps/rotation/sub_folder_10",
+          "image_psnr": 11.889701205406734,
+          "image_ssim": 0.33379876613616943,
+          "reblur_psnr": 21.099049918154712,
+          "reblur_ssim": 0.7188642621040344,
+          "inference_seconds": 7.386041193967685,
+          "l1_per_kernel": 0.026554953306913376,
+          "rmse_coefficient": 0.00040468276711180806,
+          "centroid_pixels": 0.00850393995642662,
+          "negative_fraction": 0.0
+        }
+      ]
+    },
+    "pca_daps_moment": {
+      "root": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment",
+      "summary": {
+        "defocus": {
+          "n": 3,
+          "image_psnr": 12.132200794445623,
+          "image_ssim": 0.3838467349608739,
+          "reblur_psnr": 22.275560749374538,
+          "reblur_ssim": 0.464860995610555,
+          "inference_seconds": 55.463456554998025,
+          "l1_per_kernel": 1.174139936765035,
+          "rmse_coefficient": 0.013347863219678402,
+          "centroid_pixels": 0.6735252936681112,
+          "negative_fraction": 0.0
+        },
+        "rotation": {
+          "n": 3,
+          "image_psnr": 11.030076168915704,
+          "image_ssim": 0.3085734695196152,
+          "reblur_psnr": 20.320150838559783,
+          "reblur_ssim": 0.6901827851931254,
+          "inference_seconds": 44.05739997633888,
+          "l1_per_kernel": 0.03745842104156812,
+          "rmse_coefficient": 0.0005581243797981491,
+          "centroid_pixels": 0.009167609425882498,
+          "negative_fraction": 0.0
+        },
+        "shake": {
+          "n": 3,
+          "image_psnr": 10.594074894400405,
+          "image_ssim": 0.34318215648333233,
+          "reblur_psnr": 18.10206293051518,
+          "reblur_ssim": 0.30184786518414813,
+          "inference_seconds": 43.00360032299068,
+          "l1_per_kernel": 1.6851954460144043,
+          "rmse_coefficient": 0.015235361022253832,
+          "centroid_pixels": 4.918581008911133,
+          "negative_fraction": 0.0
+        },
+        "all": {
+          "n": 9,
+          "image_psnr": 11.252117285920578,
+          "image_ssim": 0.3452007869879405,
+          "reblur_psnr": 20.232591506149834,
+          "reblur_ssim": 0.4856305486626095,
+          "inference_seconds": 47.50815228477586,
+          "l1_per_kernel": 0.9655979346070025,
+          "rmse_coefficient": 0.009713782873910127,
+          "centroid_pixels": 1.8670913040017088,
+          "negative_fraction": 0.0
+        }
+      },
+      "rows": [
+        {
+          "variant": "pca_daps_moment",
+          "family": "defocus",
+          "case": "sub_folder_0",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/defocus/sub_folder_0",
+          "image_psnr": 15.165569868438826,
+          "image_ssim": 0.5587301254272461,
+          "reblur_psnr": 24.175531942099532,
+          "reblur_ssim": 0.4233572483062744,
+          "inference_seconds": 56.53339626302477,
+          "l1_per_kernel": 1.2169302701950073,
+          "rmse_coefficient": 0.01357764657586813,
+          "centroid_pixels": 0.6743525266647339,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "defocus",
+          "case": "sub_folder_1",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/defocus/sub_folder_1",
+          "image_psnr": 11.461700848693647,
+          "image_ssim": 0.3502313196659088,
+          "reblur_psnr": 22.102240604831,
+          "reblur_ssim": 0.47539862990379333,
+          "inference_seconds": 55.81821531103924,
+          "l1_per_kernel": 1.1974000930786133,
+          "rmse_coefficient": 0.013617219403386116,
+          "centroid_pixels": 0.6471223831176758,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "defocus",
+          "case": "sub_folder_10",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/defocus/sub_folder_10",
+          "image_psnr": 9.7693316662044,
+          "image_ssim": 0.24257875978946686,
+          "reblur_psnr": 20.548909701193082,
+          "reblur_ssim": 0.4958271086215973,
+          "inference_seconds": 54.03875809093006,
+          "l1_per_kernel": 1.1080894470214844,
+          "rmse_coefficient": 0.01284872367978096,
+          "centroid_pixels": 0.6991009712219238,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "shake",
+          "case": "sub_folder_0",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/shake/sub_folder_0",
+          "image_psnr": 11.337128060907977,
+          "image_ssim": 0.36513057351112366,
+          "reblur_psnr": 19.377725571115228,
+          "reblur_ssim": 0.3258701264858246,
+          "inference_seconds": 53.69005622295663,
+          "l1_per_kernel": 1.6597051620483398,
+          "rmse_coefficient": 0.014823338948190212,
+          "centroid_pixels": 4.874394416809082,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "shake",
+          "case": "sub_folder_1",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/shake/sub_folder_1",
+          "image_psnr": 9.053284547884218,
+          "image_ssim": 0.3435159921646118,
+          "reblur_psnr": 17.602197420065416,
+          "reblur_ssim": 0.3059593439102173,
+          "inference_seconds": 51.549587983987294,
+          "l1_per_kernel": 1.7169580459594727,
+          "rmse_coefficient": 0.015288706868886948,
+          "centroid_pixels": 5.255409240722656,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "shake",
+          "case": "sub_folder_10",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/shake/sub_folder_10",
+          "image_psnr": 11.391812074409023,
+          "image_ssim": 0.3208999037742615,
+          "reblur_psnr": 17.3262658003649,
+          "reblur_ssim": 0.2737141251564026,
+          "inference_seconds": 23.771156762028113,
+          "l1_per_kernel": 1.6789231300354004,
+          "rmse_coefficient": 0.015594037249684334,
+          "centroid_pixels": 4.62593936920166,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "rotation",
+          "case": "sub_folder_0",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/rotation/sub_folder_0",
+          "image_psnr": 11.432036743932061,
+          "image_ssim": 0.3493579924106598,
+          "reblur_psnr": 21.3887111572553,
+          "reblur_ssim": 0.7097226977348328,
+          "inference_seconds": 33.25827759504318,
+          "l1_per_kernel": 0.03007078915834427,
+          "rmse_coefficient": 0.00045059368130750954,
+          "centroid_pixels": 0.007860543206334114,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "rotation",
+          "case": "sub_folder_1",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/rotation/sub_folder_1",
+          "image_psnr": 9.768490557408313,
+          "image_ssim": 0.2425636500120163,
+          "reblur_psnr": 18.472691440269337,
+          "reblur_ssim": 0.641961395740509,
+          "inference_seconds": 51.598834897973575,
+          "l1_per_kernel": 0.055749520659446716,
+          "rmse_coefficient": 0.0008190966909751296,
+          "centroid_pixels": 0.01113834511488676,
+          "negative_fraction": 0.0
+        },
+        {
+          "variant": "pca_daps_moment",
+          "family": "rotation",
+          "case": "sub_folder_10",
+          "output": "/media/gsn/DATA/Review for Neurocomputing/neurocomputing_revision/v22_pca_daps_20261211/experiments/sampler_matrix/multifamily_inner20_pca_moment/pca_daps_moment/rotation/sub_folder_10",
+          "image_psnr": 11.889701205406734,
+          "image_ssim": 0.33379876613616943,
+          "reblur_psnr": 21.099049918154712,
+          "reblur_ssim": 0.7188642621040344,
+          "inference_seconds": 47.315087435999885,
+          "l1_per_kernel": 0.026554953306913376,
+          "rmse_coefficient": 0.00040468276711180806,
+          "centroid_pixels": 0.00850393995642662,
+          "negative_fraction": 0.0
+        }
+      ]
+    }
+  },
+  "paired_vs_dbdaps": {
+    "pca_daps": {
+      "image_psnr": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.0007143669157204534,
+        "ci95": [
+          0.0003841154604962248,
+          0.0011277833073666205
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "image_ssim": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.00019855300585428873,
+        "ci95": [
+          0.00011089468995730083,
+          0.0002967921396096547
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "reblur_psnr": {
+        "n": 9,
+        "mean_candidate_minus_reference": 4.916679279024344,
+        "ci95": [
+          4.291013319829018,
+          5.573834444503375
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "reblur_ssim": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.16892672247356838,
+        "ci95": [
+          0.10305067284239663,
+          0.2339231769243876
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "inference_seconds": {
+        "n": 9,
+        "mean_candidate_minus_reference": 3.9430796176764287,
+        "ci95": [
+          -5.338891634338587,
+          14.074413036436363
+        ],
+        "wins_candidate": 2,
+        "ties": 0,
+        "losses_candidate": 7
+      },
+      "l1_per_kernel": {
+        "n": 9,
+        "mean_candidate_minus_reference": -0.6659304826623864,
+        "ci95": [
+          -1.2530381988940966,
+          -0.14905315505133762
+        ],
+        "wins_candidate": 6,
+        "ties": 0,
+        "losses_candidate": 3
+      },
+      "rmse_coefficient": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.0022933961687764772,
+        "ci95": [
+          -0.005952424160366516,
+          0.009958476379203279
+        ],
+        "wins_candidate": 3,
+        "ties": 0,
+        "losses_candidate": 6
+      },
+      "centroid_pixels": {
+        "n": 9,
+        "mean_candidate_minus_reference": -0.0452988353661365,
+        "ci95": [
+          -0.3143916607161777,
+          0.2029790449887514
+        ],
+        "wins_candidate": 3,
+        "ties": 0,
+        "losses_candidate": 6
+      },
+      "negative_fraction": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "wins_candidate": 0,
+        "ties": 9,
+        "losses_candidate": 0
+      }
+    },
+    "pca_daps_moment": {
+      "image_psnr": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.0007143669157204534,
+        "ci95": [
+          0.0003841154604962248,
+          0.0011277833073666205
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "image_ssim": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.00019855300585428873,
+        "ci95": [
+          0.00011089468995730083,
+          0.0002967921396096547
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "reblur_psnr": {
+        "n": 9,
+        "mean_candidate_minus_reference": 4.916679279024344,
+        "ci95": [
+          4.291013319829018,
+          5.573834444503375
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "reblur_ssim": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.16892672247356838,
+        "ci95": [
+          0.10305067284239663,
+          0.2339231769243876
+        ],
+        "wins_candidate": 9,
+        "ties": 0,
+        "losses_candidate": 0
+      },
+      "inference_seconds": {
+        "n": 9,
+        "mean_candidate_minus_reference": 2.451985139787818,
+        "ci95": [
+          -9.51780500366456,
+          13.992813926648353
+        ],
+        "wins_candidate": 2,
+        "ties": 0,
+        "losses_candidate": 7
+      },
+      "l1_per_kernel": {
+        "n": 9,
+        "mean_candidate_minus_reference": -0.6659304826623864,
+        "ci95": [
+          -1.2530381988940966,
+          -0.14905315505133762
+        ],
+        "wins_candidate": 6,
+        "ties": 0,
+        "losses_candidate": 3
+      },
+      "rmse_coefficient": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.0022933961687764772,
+        "ci95": [
+          -0.005952424160366516,
+          0.009958476379203279
+        ],
+        "wins_candidate": 3,
+        "ties": 0,
+        "losses_candidate": 6
+      },
+      "centroid_pixels": {
+        "n": 9,
+        "mean_candidate_minus_reference": -0.0452988353661365,
+        "ci95": [
+          -0.3143916607161777,
+          0.2029790449887514
+        ],
+        "wins_candidate": 3,
+        "ties": 0,
+        "losses_candidate": 6
+      },
+      "negative_fraction": {
+        "n": 9,
+        "mean_candidate_minus_reference": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "wins_candidate": 0,
+        "ties": 9,
+        "losses_candidate": 0
+      }
+    }
+  }
+}
